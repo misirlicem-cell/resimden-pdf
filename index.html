@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#17324d">
+  <meta name="description" content="Fotoğraflarınızı tek bir PDF dosyasında birleştirin.">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="/icons/icon-192.png">
+  <link rel="stylesheet" href="/style.css">
+  <title>Resimden PDF</title>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand-mark">PDF</div>
+    <div><h1>Resimden PDF</h1><p>Fotoğraflarını tek PDF'de birleştir</p></div>
+  </header>
+
+  <main>
+    <section class="intro">
+      <h2>Belgelerini PDF'ye dönüştür</h2>
+      <p>Fotoğraf çek veya galerinden birden fazla görsel seç. Sayfaları düzenle, ardından PDF'ni oluştur.</p>
+    </section>
+
+    <section class="actions">
+      <label class="primary-action" for="cameraInput">📷 Fotoğraf çek</label>
+      <input id="cameraInput" type="file" accept="image/*" capture="environment">
+      <label class="secondary-action" for="galleryInput">🖼️ Galeriden seç</label>
+      <input id="galleryInput" type="file" accept="image/*" multiple>
+    </section>
+
+    <section class="workspace">
+      <div class="section-heading">
+        <div><h2>Seçilen sayfalar</h2><span id="pageCount">Henüz fotoğraf eklenmedi</span></div>
+        <button id="clearBtn" class="text-button" type="button" disabled>Temizle</button>
+      </div>
+      <div id="emptyState" class="empty-state">
+        <div class="empty-icon">＋</div>
+        <strong>Henüz sayfa yok</strong>
+        <span>Başlamak için fotoğraf çek veya galeriden görsel seç.</span>
+      </div>
+      <div id="pages" class="pages"></div>
+    </section>
+
+    <section class="settings">
+      <h2>PDF ayarları</h2>
+      <label class="setting-row"><span>Sayfa boyutu</span>
+        <select id="pageSize"><option value="a4">A4</option><option value="letter">Letter</option></select>
+      </label>
+      <label class="setting-row"><span>Görsel yerleşimi</span>
+        <select id="fitMode"><option value="contain">Sayfaya sığdır (kırpma yok)</option><option value="cover">Sayfayı doldur (kenarlardan kırpabilir)</option></select>
+      </label>
+      <label class="setting-row"><span>PDF dosya adı</span>
+        <input id="fileName" type="text" value="Belgelerim" maxlength="60">
+      </label>
+    </section>
+
+    <button id="makePdfBtn" class="create-button" type="button" disabled>PDF oluştur</button>
+    <p id="status" class="status" role="status" aria-live="polite"></p>
+    <p class="privacy-note">🔒 Fotoğrafların PDF oluşturulurken bu cihazda işlenir; uygulama bunları kendi sunucusuna yüklemez.</p>
+  </main>
+
+  <footer>Resimden PDF · İlk sürüm</footer>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"
+          crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+  <script src="/app.js"></script>
+</body>
+</html>
