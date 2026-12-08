@@ -4,3 +4,20 @@ main{max-width:720px;margin:0 auto;padding:22px 16px 36px}.intro h2{font-size:24
 .workspace,.settings{background:white;border:1px solid #e1e8ee;border-radius:17px;padding:17px;margin-bottom:16px}.section-heading{display:flex;justify-content:space-between;align-items:center}.section-heading h2,.settings h2{font-size:17px;margin:0 0 4px}.section-heading span{font-size:12px;color:#718094}.text-button{border:0;background:none;color:#b33d3d;font-weight:650;padding:8px}.text-button:disabled{opacity:.35}.empty-state{min-height:170px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;color:#788899;text-align:center}.empty-icon{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:#edf4f9;color:#1769aa;font-size:27px}.empty-state strong{color:#34485c}.empty-state span{font-size:12px}.pages{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:15px}.page-card{border:1px solid #e1e8ee;border-radius:13px;overflow:hidden;background:#fff}.thumb-wrap{height:145px;background:#eef2f5;display:grid;place-items:center;overflow:hidden}.thumb-wrap img{max-width:100%;max-height:100%;object-fit:contain}.page-meta{padding:9px}.page-name{font-size:12px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.page-controls{display:flex;gap:5px;margin-top:8px}.page-controls button{flex:1;border:1px solid #dce4eb;background:#f7f9fb;border-radius:8px;padding:7px 3px;font-size:12px;color:#33495d}.page-controls button:disabled{opacity:.35}
 .setting-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid #edf1f4;font-size:13px}.setting-row:last-child{border:0}.setting-row select,.setting-row input{max-width:58%;padding:9px;border:1px solid #d5dfe7;border-radius:9px;background:white;color:#25384a;font:inherit}.create-button{width:100%;border:0;border-radius:14px;background:#17324d;color:white;font-size:16px;font-weight:750;padding:16px;min-height:54px}.create-button:disabled{opacity:.4}.status{text-align:center;min-height:20px;color:#1769aa;font-size:13px}.privacy-note{font-size:12px;line-height:1.5;color:#657789;text-align:center;margin:18px 12px}footer{text-align:center;color:#92a0ad;font-size:11px;padding:15px}
 @media(min-width:600px){.pages{grid-template-columns:repeat(3,minmax(0,1fr))}.thumb-wrap{height:175px}}
+
+/* Mobilde PDF oluştur düğmesini ekranın alt kısmında sabit ve görünür tut. */
+@media (max-width: 700px) {
+  body { padding-bottom: calc(112px + env(safe-area-inset-bottom)); }
+  .create-button {
+    position: fixed !important;
+    z-index: 9999;
+    left: 16px;
+    right: 16px;
+    bottom: calc(14px + env(safe-area-inset-bottom));
+    width: calc(100% - 32px);
+    max-width: none;
+    transform: none;
+    margin: 0;
+    box-shadow: 0 5px 22px rgba(16,40,58,.28);
+  }
+}
