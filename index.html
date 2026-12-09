@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#17324d">
-  <meta name="description" content="Fotoğraflarınızı tek bir PDF dosyasında birleştirin.">
+  <meta name="description" content="Fotoğrafları PDF'ye dönüştürme uygulaması.">
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="icon" href="/icons/icon-192.png">
   <link rel="apple-touch-icon" href="/icons/icon-192.png">
@@ -16,35 +16,40 @@
     <div class="brand-mark">PDF</div>
     <div><h1>Resimden PDF</h1><p>Fotoğraflarını tek PDF'de birleştir</p></div>
   </header>
-
   <main>
-    <section class="intro">
-      <h2>Belgelerini PDF'ye dönüştür</h2>
-      <p>Fotoğraf çek veya galerinden birden fazla görsel seç. Sayfaları düzenle, ardından PDF'ni oluştur.</p>
-    </section>
-
-    <section class="actions">
+    <section class="actions" aria-label="Fotoğraf ekle">
       <label class="primary-action" for="cameraInput">📷 Fotoğraf çek</label>
       <input id="cameraInput" type="file" accept="image/*" capture="environment">
       <label class="secondary-action" for="galleryInput">🖼️ Galeriden seç</label>
       <input id="galleryInput" type="file" accept="image/*" multiple>
     </section>
-
     <section class="workspace">
       <div class="section-heading">
         <div><h2>Seçilen sayfalar</h2><span id="pageCount">Henüz fotoğraf eklenmedi</span></div>
-        <button id="clearBtn" class="text-button" type="button" disabled>Temizle</button>
+        <div class="heading-actions">
+          <button id="addMoreBtn" class="add-more" type="button">＋ Sayfa ekle</button>
+          <button id="clearBtn" class="text-button" type="button" disabled>Temizle</button>
+        </div>
       </div>
       <div id="emptyState" class="empty-state">
         <div class="empty-icon">＋</div>
         <strong>Henüz sayfa yok</strong>
-        <span>Başlamak için fotoğraf çek veya galeriden görsel seç.</span>
+        <span>Başlamak için yukarıdan fotoğraf çek veya galeriden seç.</span>
       </div>
       <div id="pages" class="pages"></div>
     </section>
+    <div class="bottom-actions">
+      <button id="settingsBtn" class="settings-button" type="button">⚙ PDF ayarları</button>
+      <button id="makePdfBtn" class="create-button" type="button" disabled>PDF oluştur</button>
+    </div>
+    <p id="status" class="status" role="status" aria-live="polite"></p>
+    <p class="privacy-note">🔒 Fotoğraflar cihazında işlenir; uygulama sunucuya yüklemez.</p>
+  </main>
+  <footer>MHS Software</footer>
 
-    <section class="settings">
-      <h2>PDF ayarları</h2>
+  <section id="settingsDialog" class="modal" hidden aria-modal="true" role="dialog" aria-labelledby="settingsTitle">
+    <div class="modal-panel">
+      <div class="modal-heading"><h2 id="settingsTitle">PDF ayarları</h2><button class="modal-close" id="closeSettingsBtn" type="button" aria-label="Kapat">✕</button></div>
       <label class="setting-row"><span>Sayfa boyutu</span>
         <select id="pageSize"><option value="a4">A4</option><option value="letter">Letter</option></select>
       </label>
@@ -54,25 +59,34 @@
       <label class="setting-row"><span>PDF dosya adı</span>
         <input id="fileName" type="text" value="Belgelerim" maxlength="60">
       </label>
-    </section>
+      <button id="saveSettingsBtn" class="wide-primary" type="button">Tamam</button>
+    </div>
+  </section>
 
-    <button id="makePdfBtn" class="create-button" type="button" disabled>PDF oluştur</button>
-    <p id="status" class="status" role="status" aria-live="polite"></p>
-    <section id="cropDialog" class="crop-dialog" hidden aria-modal="true" role="dialog" aria-labelledby="cropTitle">
-      <div class="crop-panel">
-        <div class="crop-heading"><div><h2 id="cropTitle">Belgeyi kırp ve düzelt</h2><p>Dört köşeyi belgenin kenarlarına sürükle.</p></div><button id="closeCropBtn" class="crop-close" type="button" aria-label="Kapat">✕</button></div>
-        <div class="crop-canvas-wrap"><canvas id="cropCanvas"></canvas></div>
-        <p id="cropHint" class="crop-hint">Köşe noktalarını belge sınırlarına yerleştir.</p>
-        <div class="crop-actions"><button id="cancelCropBtn" class="crop-secondary" type="button">Vazgeç</button><button id="applyCropBtn" class="crop-primary" type="button">Kırpmayı uygula</button></div>
+  <section id="cropDialog" class="crop-dialog" hidden aria-modal="true" role="dialog" aria-labelledby="cropTitle">
+    <div class="crop-panel">
+      <div class="crop-heading"><div><h2 id="cropTitle">Belgeyi düzelt</h2><p>Otomatik algılamayı kullanabilir veya köşeleri kendin ayarlayabilirsin.</p></div><button id="closeCropBtn" class="crop-close" type="button" aria-label="Kapat">✕</button></div>
+      <div class="crop-mode">
+        <button id="autoCropBtn" class="mode-button active" type="button">✨ Otomatik düzelt</button>
+        <button id="manualCropBtn" class="mode-button" type="button">✋ Elle düzelt</button>
       </div>
-    </section>
-    <p class="privacy-note">🔒 Fotoğrafların PDF oluşturulurken bu cihazda işlenir; uygulama bunları kendi sunucusuna yüklemez.</p>
-  </main>
+      <div class="crop-canvas-wrap"><canvas id="cropCanvas"></canvas></div>
+      <p id="cropHint" class="crop-hint">Belge kenarları otomatik aranıyor. Gerekirse elle düzelt seçeneğini kullan.</p>
+      <div class="crop-actions"><button id="cancelCropBtn" class="crop-secondary" type="button">Vazgeç</button><button id="applyCropBtn" class="crop-primary" type="button">Düzeltmeyi uygula</button></div>
+    </div>
+  </section>
 
-  <footer>Resimden PDF · İlk sürüm</footer>
+  <section id="resultDialog" class="modal" hidden aria-modal="true" role="dialog" aria-labelledby="resultTitle">
+    <div class="modal-panel result-panel">
+      <div class="modal-heading"><h2 id="resultTitle">PDF hazır</h2><button class="modal-close" id="closeResultBtn" type="button" aria-label="Kapat">✕</button></div>
+      <p class="result-copy">PDF oluşturuldu. Şimdi kaydedebilir veya cihazının paylaşım menüsünü kullanabilirsin.</p>
+      <button id="savePdfBtn" class="wide-primary" type="button">⬇ PDF'yi kaydet</button>
+      <button id="sharePdfBtn" class="wide-secondary" type="button">↗ Kaydetmeden paylaş</button>
+      <p id="shareHint" class="share-hint"></p>
+    </div>
+  </section>
 
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"
-          crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
   <script src="/app.js"></script>
 </body>
 </html>

@@ -5,6 +5,10 @@ const emptyState=document.querySelector("#emptyState");
 const pageCount=document.querySelector("#pageCount");
 const makeBtn=document.querySelector("#makePdfBtn");
 const statusEl=document.querySelector("#status");
+const galleryAddBtn=document.querySelector("#addMoreBtn");
+const settingsDialog=document.querySelector("#settingsDialog");
+const resultDialog=document.querySelector("#resultDialog");
+let currentPdfBlob=null,currentPdfName="Belgelerim.pdf";
 const cropDialog=document.querySelector("#cropDialog");
 const cropCanvas=document.querySelector("#cropCanvas");
 const cropCtx=cropCanvas.getContext("2d");
@@ -20,6 +24,15 @@ function addFiles(fileList){
 }
 cameraInput.addEventListener("change",e=>{addFiles(e.target.files);e.target.value="";});
 galleryInput.addEventListener("change",e=>{addFiles(e.target.files);e.target.value="";});
+galleryAddBtn.addEventListener("click",()=>galleryInput.click());
+document.querySelector("#settingsBtn").addEventListener("click",()=>{settingsDialog.hidden=false;document.body.style.overflow="hidden";});
+function closeSettings(){settingsDialog.hidden=true;document.body.style.overflow="";}
+document.querySelector("#closeSettingsBtn").addEventListener("click",closeSettings);
+document.querySelector("#saveSettingsBtn").addEventListener("click",closeSettings);
+settingsDialog.addEventListener("click",e=>{if(e.target===settingsDialog)closeSettings();});
+function closeResult(){resultDialog.hidden=true;document.body.style.overflow="";currentPdfBlob=null;}
+document.querySelector("#closeResultBtn").addEventListener("click",closeResult);
+resultDialog.addEventListener("click",e=>{if(e.target===resultDialog)closeResult();});
 
 function render(){
   pagesEl.innerHTML="";emptyState.hidden=items.length>0;
@@ -52,12 +65,43 @@ async function getOrientedCanvas(item){
   const canvas=document.createElement("canvas");canvas.width=rotated?source.height:source.width;canvas.height=rotated?source.width:source.height;
   const ctx=canvas.getContext("2d");ctx.translate(canvas.width/2,canvas.height/2);ctx.rotate(item.rotation*Math.PI/180);ctx.drawImage(source,-source.width/2,-source.height/2);return canvas;
 }
+function detectDocumentCorners(image,displayW,displayH){
+  // Hafif kenar analizi: telefon üzerinde küçük bir örnek görüntüde belge sınırlarını tahmin eder.
+  const sample=document.createElement("canvas"),maxSide=420,scale=Math.min(1,maxSide/Math.max(image.width,image.height));
+  sample.width=Math.max(40,Math.round(image.width*scale));sample.height=Math.max(40,Math.round(image.height*scale));
+  const c=sample.getContext("2d",{willReadFrequently:true});c.drawImage(image,0,0,sample.width,sample.height);
+  const {data}=c.getImageData(0,0,sample.width,sample.height),w=sample.width,h=sample.height,edges=[];
+  const gray=(x,y)=>{const i=(y*w+x)*4;return .299*data[i]+.587*data[i+1]+.114*data[i+2];};
+  let total=0,count=0;
+  for(let y=2;y<h-2;y+=2)for(let x=2;x<w-2;x+=2){const gx=-gray(x-1,y-1)+gray(x+1,y-1)-2*gray(x-1,y)+2*gray(x+1,y)-gray(x-1,y+1)+gray(x+1,y+1);const gy=-gray(x-1,y-1)-2*gray(x,y-1)-gray(x+1,y-1)+gray(x-1,y+1)+2*gray(x,y+1)+gray(x+1,y+1);const mag=Math.hypot(gx,gy);total+=mag;count++;edges.push({x,y,mag});}
+  const threshold=Math.max(75,(total/count)*2.25),strong=edges.filter(p=>p.mag>threshold);
+  const candidates=strong.length>20?strong:edges.filter(p=>p.mag>Math.max(45,(total/count)*1.5));
+  if(candidates.length<12)return defaultCropPoints(displayW,displayH);
+  let tl=null,tr=null,br=null,bl=null;
+  for(const q of candidates){const sum=q.x+q.y,diff=q.x-q.y;if(!tl||sum<tl.score)tl={...q,score:sum};if(!br||sum>br.score)br={...q,score:sum};if(!tr||diff>tr.score)tr={...q,score:diff};if(!bl||diff<bl.score)bl={...q,score:diff};}
+  const sx=displayW/w,sy=displayH/h,pts=[tl,tr,br,bl].map(q=>({x:Math.max(2,Math.min(displayW-2,q.x*sx)),y:Math.max(2,Math.min(displayH-2,q.y*sy))}));
+  const area=Math.abs(pts.reduce((a,p,i)=>a+p.x*pts[(i+1)%4].y-p.y*pts[(i+1)%4].x,0))/2;
+  if(!Number.isFinite(area)||area<displayW*displayH*.12)return defaultCropPoints(displayW,displayH);
+  return pts;
+}
+function defaultCropPoints(w,h){return[{x:w*.04,y:h*.04},{x:w*.96,y:h*.04},{x:w*.96,y:h*.96},{x:w*.04,y:h*.96}];}
+function setCropMode(mode){
+  const manual=mode==="manual";
+  document.querySelector("#manualCropBtn").classList.toggle("active",manual);
+  document.querySelector("#autoCropBtn").classList.toggle("active",!manual);
+  document.querySelector("#cropHint").textContent=manual?"Dört köşeyi belgenin sınırlarına sürükleyerek ayarla.":"Otomatik köşe tahmini hazır. Sonuç doğru değilse elle düzelt seçeneğine geç.";
+  cropCanvas.style.cursor=manual?"crosshair":"default";
+}
+document.querySelector("#autoCropBtn").addEventListener("click",()=>{if(!cropImage)return;cropPoints=detectDocumentCorners(cropImage,cropCanvas.width,cropCanvas.height);setCropMode("auto");drawCropPreview();});
+document.querySelector("#manualCropBtn").addEventListener("click",()=>setCropMode("manual"));
+
 async function openCrop(item){
   try{
     cropItem=item;cropImage=await getOrientedCanvas(item);
     const scale=Math.min((window.innerWidth-48)/cropImage.width,(window.innerHeight*.58)/cropImage.height,1);
     cropCanvas.width=Math.max(1,Math.round(cropImage.width*scale));cropCanvas.height=Math.max(1,Math.round(cropImage.height*scale));cropDisplayScale=cropImage.width/cropCanvas.width;
-    cropPoints=[{x:cropCanvas.width*.04,y:cropCanvas.height*.04},{x:cropCanvas.width*.96,y:cropCanvas.height*.04},{x:cropCanvas.width*.96,y:cropCanvas.height*.96},{x:cropCanvas.width*.04,y:cropCanvas.height*.96}];
+    cropPoints=detectDocumentCorners(cropImage,cropCanvas.width,cropCanvas.height);
+    setCropMode("auto");
     drawCropPreview();cropDialog.hidden=false;document.body.style.overflow="hidden";
   }catch(err){console.error(err);statusEl.textContent="Fotoğraf kırpma ekranı açılamadı.";}
 }
@@ -103,7 +147,7 @@ function perspectiveCrop(){
 }
 document.querySelector("#applyCropBtn").addEventListener("click",()=>{
   if(!cropItem||!cropImage)return;const btn=document.querySelector("#applyCropBtn");btn.disabled=true;btn.textContent="Düzeltiliyor…";
-  setTimeout(()=>{try{const result=perspectiveCrop();cropItem.processedData=result.data;cropItem.rotation=0;closeCrop();render();statusEl.textContent="Belge kırpıldı ve perspektifi düzeltildi.";}
+  setTimeout(()=>{try{const result=perspectiveCrop();cropItem.processedData=result.data;cropItem.rotation=0;closeCrop();render();statusEl.textContent="Belge düzeltildi. İstersen yeniden kırpabilirsin.";}
     catch(err){console.error(err);document.querySelector("#cropHint").textContent=err.message||"Kırpma sırasında hata oluştu.";}
     finally{btn.disabled=false;btn.textContent="Kırpmayı uygula";}},30);
 });
@@ -115,13 +159,38 @@ async function imageData(item){
 makeBtn.addEventListener("click",async()=>{
   if(!window.jspdf?.jsPDF){statusEl.textContent="PDF kütüphanesi yüklenemedi. İnternet bağlantısını kontrol edip sayfayı yenileyin.";return;}
   makeBtn.disabled=true;statusEl.textContent="PDF hazırlanıyor…";
-  try{const size=document.querySelector("#pageSize").value,fit=document.querySelector("#fitMode").value,doc=new window.jspdf.jsPDF({orientation:"portrait",unit:"mm",format:size,compress:true}),pageW=doc.internal.pageSize.getWidth(),pageH=doc.internal.pageSize.getHeight();
-    for(let i=0;i<items.length;i++){if(i)doc.addPage(size,"portrait");const image=await imageData(items[i]),ratio=image.width/image.height;let w=pageW,h=pageH;
+  try{
+    const size=document.querySelector("#pageSize").value,fit=document.querySelector("#fitMode").value;
+    const doc=new window.jspdf.jsPDF({orientation:"portrait",unit:"mm",format:size,compress:true}),pageW=doc.internal.pageSize.getWidth(),pageH=doc.internal.pageSize.getHeight();
+    for(let i=0;i<items.length;i++){
+      if(i)doc.addPage(size,"portrait");
+      const image=await imageData(items[i]),ratio=image.width/image.height;let w=pageW,h=pageH;
       if(fit==="contain"){if(ratio>pageW/pageH)h=pageW/ratio;else w=pageH*ratio;}else{if(ratio>pageW/pageH){h=pageH;w=pageH*ratio;}else{w=pageW;h=pageW/ratio;}}
-      const x=(pageW-w)/2,y=(pageH-h)/2;if(fit==="cover"){doc.saveGraphicsState();doc.rect(0,0,pageW,pageH);doc.clip();doc.addImage(image.data,"JPEG",x,y,w,h,undefined,"FAST");doc.restoreGraphicsState();}else doc.addImage(image.data,"JPEG",x,y,w,h,undefined,"FAST");
+      const x=(pageW-w)/2,y=(pageH-h)/2;
+      if(fit==="cover"){doc.saveGraphicsState();doc.rect(0,0,pageW,pageH);doc.clip();doc.addImage(image.data,"JPEG",x,y,w,h,undefined,"FAST");doc.restoreGraphicsState();}
+      else doc.addImage(image.data,"JPEG",x,y,w,h,undefined,"FAST");
     }
-    const rawName=document.querySelector("#fileName").value.trim()||"Belgelerim",safeName=rawName.replace(/[\\/:*?"<>|]/g,"_");doc.save(`${safeName}.pdf`);statusEl.textContent="PDF oluşturuldu. İndirme klasörünü kontrol edebilirsin.";
-  }catch(err){console.error(err);statusEl.textContent="PDF oluşturulurken bir hata oluştu. Daha küçük görsellerle tekrar deneyin.";}finally{makeBtn.disabled=items.length===0;}
+    const rawName=document.querySelector("#fileName").value.trim()||"Belgelerim";
+    currentPdfName=rawName.replace(/[\\/:*?"<>|]/g,"_")+".pdf";
+    currentPdfBlob=doc.output("blob");
+    statusEl.textContent="PDF hazır. Kaydetmek veya paylaşmak için seçim yap.";
+    document.querySelector("#shareHint").textContent=("canShare"in navigator&&typeof File!=="undefined")?"Paylaşım destekleniyorsa PDF doğrudan seçtiğin uygulamaya gönderilir.":"Bu tarayıcı dosya paylaşımını desteklemiyor; PDF'yi kaydedebilirsin.";
+    document.querySelector("#sharePdfBtn").disabled=!("canShare"in navigator&&typeof File!=="undefined");
+    resultDialog.hidden=false;document.body.style.overflow="hidden";
+  }catch(err){console.error(err);statusEl.textContent="PDF oluşturulurken bir hata oluştu. Daha küçük görsellerle tekrar deneyin.";}
+  finally{makeBtn.disabled=items.length===0;}
+});
+document.querySelector("#savePdfBtn").addEventListener("click",()=>{
+  if(!currentPdfBlob)return;
+  const url=URL.createObjectURL(currentPdfBlob),a=document.createElement("a");a.href=url;a.download=currentPdfName;document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),60000);closeResult();statusEl.textContent="PDF kaydedilmek üzere indirildi.";
+});
+document.querySelector("#sharePdfBtn").addEventListener("click",async()=>{
+  if(!currentPdfBlob)return;
+  try{const file=new File([currentPdfBlob],currentPdfName,{type:"application/pdf"});
+    if(!navigator.canShare||!navigator.canShare({files:[file]}))throw new Error("Dosya paylaşımı desteklenmiyor.");
+    await navigator.share({files:[file],title:currentPdfName});closeResult();statusEl.textContent="Paylaşım menüsü açıldı.";
+  }catch(err){if(err.name!=="AbortError"){console.error(err);document.querySelector("#shareHint").textContent="Bu cihaz veya tarayıcı PDF dosyasını doğrudan paylaşmayı desteklemiyor. PDF'yi kaydet seçeneğini kullanabilirsin.";}}
 });
 if("serviceWorker"in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("/sw.js").catch(()=>{}));
 render();
