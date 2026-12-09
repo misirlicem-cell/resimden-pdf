@@ -56,27 +56,28 @@
       <label class="setting-row"><span>Görsel yerleşimi</span>
         <select id="fitMode"><option value="contain">Sayfaya sığdır (kırpma yok)</option><option value="cover">Sayfayı doldur (kenarlardan kırpabilir)</option></select>
       </label>
-      <div class="settings-subtitle">Görüntü kalitesi</div>
-      <label class="setting-row"><span>Otomatik iyileştirme</span>
-        <input id="enhanceEnabled" type="checkbox" checked>
-      </label>
-      <label class="setting-row"><span>Görüntü biçimi</span>
-        <select id="imageMode">
-          <option value="auto">Otomatik netleştir</option>
-          <option value="color">Orijinal renk</option>
-          <option value="gray">Gri tonlama</option>
-          <option value="bw">Siyah-beyaz belge</option>
-        </select>
-      </label>
-      <label class="setting-row setting-range"><span>İyileştirme gücü <strong id="enhanceValue">55%</strong></span>
-        <input id="enhanceStrength" type="range" min="0" max="100" value="55">
-      </label>
-      <p class="settings-note">İyileştirme yalnızca PDF hazırlanırken uygulanır. Orijinal fotoğrafların değiştirilmez.</p>
       <div class="settings-subtitle">PDF düzeni</div>
       <label class="setting-row"><span>PDF dosya adı</span>
         <input id="fileName" type="text" value="Belgelerim" maxlength="60">
       </label>
       <button id="saveSettingsBtn" class="wide-primary" type="button">Tamam</button>
+    </div>
+  </section>
+
+  <section id="imageEditDialog" class="crop-dialog" hidden aria-modal="true" role="dialog" aria-labelledby="imageEditTitle">
+    <div class="crop-panel image-edit-panel">
+      <div class="crop-heading"><div><h2 id="imageEditTitle">Görüntüyü düzenle</h2><p>Orijinal fotoğraf korunur. Beğendiğin görünümü seçip uygula.</p></div><button id="closeImageEditBtn" class="crop-close" type="button" aria-label="Kapat">✕</button></div>
+      <div class="preview-label">ÖNİZLEME</div>
+      <div class="crop-canvas-wrap image-preview-wrap"><canvas id="imagePreviewCanvas"></canvas></div>
+      <div class="image-mode-grid">
+        <button class="image-mode-option active" data-mode="original" type="button">Orijinal renk</button>
+        <button class="image-mode-option" data-mode="gray" type="button">Gri tonlama</button>
+        <button class="image-mode-option" data-mode="bw" type="button">Siyah-beyaz</button>
+        <button class="image-mode-option" data-mode="clear" type="button">Belge netleştir</button>
+      </div>
+      <label class="image-strength"><span>İyileştirme gücü <strong id="imageEditStrengthValue">55%</strong></span><input id="imageEditStrength" type="range" min="0" max="100" value="55"></label>
+      <p id="imageEditHint" class="crop-hint">Orijinal fotoğraf değiştirilmez. Seçtiğin görünüm PDF'ye uygulanır.</p>
+      <div class="crop-actions"><button id="cancelImageEditBtn" class="crop-secondary" type="button">Vazgeç</button><button id="applyImageEditBtn" class="crop-primary" type="button">Seçimi uygula</button></div>
     </div>
   </section>
 
