@@ -56,6 +56,23 @@
       <label class="setting-row"><span>Görsel yerleşimi</span>
         <select id="fitMode"><option value="contain">Sayfaya sığdır (kırpma yok)</option><option value="cover">Sayfayı doldur (kenarlardan kırpabilir)</option></select>
       </label>
+      <div class="settings-subtitle">Görüntü kalitesi</div>
+      <label class="setting-row"><span>Otomatik iyileştirme</span>
+        <input id="enhanceEnabled" type="checkbox" checked>
+      </label>
+      <label class="setting-row"><span>Görüntü biçimi</span>
+        <select id="imageMode">
+          <option value="auto">Otomatik netleştir</option>
+          <option value="color">Orijinal renk</option>
+          <option value="gray">Gri tonlama</option>
+          <option value="bw">Siyah-beyaz belge</option>
+        </select>
+      </label>
+      <label class="setting-row setting-range"><span>İyileştirme gücü <strong id="enhanceValue">55%</strong></span>
+        <input id="enhanceStrength" type="range" min="0" max="100" value="55">
+      </label>
+      <p class="settings-note">İyileştirme yalnızca PDF hazırlanırken uygulanır. Orijinal fotoğrafların değiştirilmez.</p>
+      <div class="settings-subtitle">PDF düzeni</div>
       <label class="setting-row"><span>PDF dosya adı</span>
         <input id="fileName" type="text" value="Belgelerim" maxlength="60">
       </label>

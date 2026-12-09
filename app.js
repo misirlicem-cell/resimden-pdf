@@ -29,6 +29,9 @@ document.querySelector("#settingsBtn").addEventListener("click",()=>{settingsDia
 function closeSettings(){settingsDialog.hidden=true;document.body.style.overflow="";}
 document.querySelector("#closeSettingsBtn").addEventListener("click",closeSettings);
 document.querySelector("#saveSettingsBtn").addEventListener("click",closeSettings);
+const enhanceStrength=document.querySelector("#enhanceStrength");
+const enhanceValue=document.querySelector("#enhanceValue");
+enhanceStrength.addEventListener("input",()=>{enhanceValue.textContent=`${enhanceStrength.value}%`;});
 settingsDialog.addEventListener("click",e=>{if(e.target===settingsDialog)closeSettings();});
 function closeResult(){resultDialog.hidden=true;document.body.style.overflow="";currentPdfBlob=null;}
 document.querySelector("#closeResultBtn").addEventListener("click",closeResult);
@@ -156,6 +159,52 @@ async function imageData(item){
   if(item.processedData){const img=await loadImage(item.processedData),rotated=item.rotation%180!==0,canvas=document.createElement("canvas");canvas.width=rotated?img.height:img.width;canvas.height=rotated?img.width:img.height;const ctx=canvas.getContext("2d");ctx.translate(canvas.width/2,canvas.height/2);ctx.rotate(item.rotation*Math.PI/180);ctx.drawImage(img,-img.width/2,-img.height/2);return{data:canvas.toDataURL("image/jpeg",.92),width:canvas.width,height:canvas.height};}
   const bitmap=await createImageBitmap(item.file),rotated=item.rotation%180!==0,canvas=document.createElement("canvas");canvas.width=rotated?bitmap.height:bitmap.width;canvas.height=rotated?bitmap.width:bitmap.height;const ctx=canvas.getContext("2d");ctx.translate(canvas.width/2,canvas.height/2);ctx.rotate(item.rotation*Math.PI/180);ctx.drawImage(bitmap,-bitmap.width/2,-bitmap.height/2);bitmap.close();return{data:canvas.toDataURL("image/jpeg",.92),width:canvas.width,height:canvas.height};
 }
+
+function clampByte(v){return Math.max(0,Math.min(255,Math.round(v)));}
+async function prepareImageForPdf(item){
+  const source=await imageData(item);
+  const enabled=document.querySelector("#enhanceEnabled").checked;
+  const mode=document.querySelector("#imageMode").value;
+  if(!enabled||mode==="color"||mode==="original")return source;
+  const strength=Number(enhanceStrength.value)/100;
+  const canvas=document.createElement("canvas");
+  const scale=Math.min(1,2400/Math.max(source.width,source.height),Math.sqrt(8000000/(source.width*source.height)));
+  canvas.width=Math.max(1,Math.round(source.width*scale));
+  canvas.height=Math.max(1,Math.round(source.height*scale));
+  const ctx=canvas.getContext("2d",{willReadFrequently:true});
+  const img=await loadImage(source.data);
+  ctx.drawImage(img,0,0,canvas.width,canvas.height);
+  const frame=ctx.getImageData(0,0,canvas.width,canvas.height),d=frame.data;
+  const contrast=1+(mode==="auto"?.24:.12)*strength;
+  const brightness=mode==="auto"?5*strength:0;
+  for(let i=0;i<d.length;i+=4){
+    let r=d[i],g=d[i+1],b=d[i+2];
+    if(mode==="gray"||mode==="bw"){const y=.299*r+.587*g+.114*b;r=g=b=y;}
+    if(mode==="auto"){const avg=(r+g+b)/3;r=avg+(r-avg)*.92;g=avg+(g-avg)*.92;b=avg+(b-avg)*.92;}
+    r=(r-128)*contrast+128+brightness;g=(g-128)*contrast+128+brightness;b=(b-128)*contrast+128+brightness;
+    if(mode==="bw"){const y=.299*r+.587*g+.114*b,threshold=177-20*strength,v=y>threshold?255:0;r=g=b=v;}
+    d[i]=clampByte(r);d[i+1]=clampByte(g);d[i+2]=clampByte(b);
+  }
+  ctx.putImageData(frame,0,0);
+  if(mode==="auto"&&strength>.05){
+    const sharpenSource=ctx.getImageData(0,0,canvas.width,canvas.height);
+    const input=sharpenSource.data,output=new Uint8ClampedArray(input.length),w=canvas.width,h=canvas.height;
+    const amount=.38*strength;
+    for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){
+      const i=(y*w+x)*4,up=i-w*4,down=i+w*4,left=i-4,right=i+4;
+      for(let c=0;c<3;c++){
+        const sharp=5*input[i+c]-input[up+c]-input[down+c]-input[left+c]-input[right+c];
+        output[i+c]=clampByte(input[i+c]*(1-amount)+sharp*amount);
+      }
+      output[i+3]=255;
+    }
+    for(let x=0;x<w;x++){for(let c=0;c<4;c++){output[x*4+c]=input[x*4+c];output[((h-1)*w+x)*4+c]=input[((h-1)*w+x)*4+c];}}
+    for(let y=0;y<h;y++){for(let c=0;c<4;c++){output[(y*w)*4+c]=input[(y*w)*4+c];output[(y*w+w-1)*4+c]=input[(y*w+w-1)*4+c];}}
+    sharpenSource.data.set(output);ctx.putImageData(sharpenSource,0,0);
+  }
+  return{data:canvas.toDataURL("image/jpeg",.96),width:canvas.width,height:canvas.height};
+}
+
 makeBtn.addEventListener("click",async()=>{
   if(!window.jspdf?.jsPDF){statusEl.textContent="PDF kütüphanesi yüklenemedi. İnternet bağlantısını kontrol edip sayfayı yenileyin.";return;}
   makeBtn.disabled=true;statusEl.textContent="PDF hazırlanıyor…";
@@ -164,7 +213,7 @@ makeBtn.addEventListener("click",async()=>{
     const doc=new window.jspdf.jsPDF({orientation:"portrait",unit:"mm",format:size,compress:true}),pageW=doc.internal.pageSize.getWidth(),pageH=doc.internal.pageSize.getHeight();
     for(let i=0;i<items.length;i++){
       if(i)doc.addPage(size,"portrait");
-      const image=await imageData(items[i]),ratio=image.width/image.height;let w=pageW,h=pageH;
+      const image=await prepareImageForPdf(items[i]),ratio=image.width/image.height;let w=pageW,h=pageH;
       if(fit==="contain"){if(ratio>pageW/pageH)h=pageW/ratio;else w=pageH*ratio;}else{if(ratio>pageW/pageH){h=pageH;w=pageH*ratio;}else{w=pageW;h=pageW/ratio;}}
       const x=(pageW-w)/2,y=(pageH-h)/2;
       if(fit==="cover"){doc.saveGraphicsState();doc.rect(0,0,pageW,pageH);doc.clip();doc.addImage(image.data,"JPEG",x,y,w,h,undefined,"FAST");doc.restoreGraphicsState();}

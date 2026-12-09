@@ -7,6 +7,8 @@ Telefon ve bilgisayarda çalışan, fotoğrafları cihaz üzerinde PDF'ye dönü
 - Sayfa ekleme, sıralama, döndürme ve silme
 - Otomatik belge köşesi tahmini; gerekirse elle köşe düzeltme
 - Perspektif düzeltme
+- Otomatik görüntü netleştirme, orijinal renk, gri tonlama ve siyah-beyaz belge seçenekleri
+- İyileştirme gücünü ayarlama
 - A4 / Letter ve sayfaya sığdır / sayfayı doldur seçenekleri
 - PDF'yi cihazına kaydetme veya desteklenen tarayıcılarda doğrudan paylaşma
 - PWA olarak ana ekrana ekleme
