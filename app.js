@@ -61,10 +61,9 @@ function render(){
     const up=button("↑",()=>move(index,-1));up.disabled=index===0;
     const down=button("↓",()=>move(index,1));down.disabled=index===items.length-1;
     const tune=button("☼ Görüntü",()=>openImageEdit(item));tune.className="edit-image";
-    const edit=button(item.processedData?"✎ Kırp":"⌗ Kırp",()=>openCrop(item));edit.className="edit-crop";
     const rotate=button("↻",()=>{item.rotation=(item.rotation+90)%360;render();});
     const remove=button("✕",()=>{URL.revokeObjectURL(item.url);items.splice(index,1);render();});
-    controls.append(up,down,tune,edit,rotate,remove);meta.append(name,controls);card.append(wrap,meta);pagesEl.append(card);
+    controls.append(up,down,tune,rotate,remove);meta.append(name,controls);card.append(wrap,meta);pagesEl.append(card);
   });
 }
 function button(label,fn){const b=document.createElement("button");b.type="button";b.textContent=label;b.addEventListener("click",fn);return b;}
