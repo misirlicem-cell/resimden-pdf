@@ -21,3 +21,14 @@ main{max-width:720px;margin:0 auto;padding:22px 16px 36px}.intro h2{font-size:24
     box-shadow: 0 5px 22px rgba(16,40,58,.28);
   }
 }
+
+/* Belge kırpma ve perspektif düzeltme penceresi */
+.crop-dialog{position:fixed;inset:0;z-index:10000;background:rgba(8,20,32,.78);display:flex;align-items:center;justify-content:center;padding:14px}
+.crop-dialog[hidden]{display:none}.crop-panel{width:min(100%,680px);max-height:94vh;overflow:auto;background:#fff;border-radius:18px;padding:16px;box-shadow:0 15px 50px #0005}
+.crop-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:12px}.crop-heading h2{font-size:19px;margin:0 0 4px;color:#172536}
+.crop-heading p,.crop-hint{font-size:13px;color:#667789;margin:0;line-height:1.45}.crop-close{border:0;background:#eef3f7;color:#24384b;border-radius:10px;width:38px;height:38px;font-size:18px}
+.crop-canvas-wrap{width:100%;background:#101820;border-radius:12px;overflow:hidden;display:flex;justify-content:center;align-items:center;min-height:180px}
+#cropCanvas{display:block;max-width:100%;max-height:62vh;touch-action:none}.crop-hint{margin:10px 2px}.crop-actions{display:flex;gap:10px;margin-top:14px}
+.crop-actions button{flex:1;border:0;border-radius:11px;padding:13px 10px;font:inherit;font-weight:700}.crop-secondary{background:#edf2f6;color:#24384b}.crop-primary{background:#1769aa;color:#fff}
+.page-controls button.edit-crop{background:#eaf3fa;border-color:#c7dceb;color:#145b91}
+@media(max-width:700px){.crop-dialog{padding:8px}.crop-panel{padding:13px}.crop-actions button{font-size:14px}}

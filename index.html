@@ -58,6 +58,14 @@
 
     <button id="makePdfBtn" class="create-button" type="button" disabled>PDF oluştur</button>
     <p id="status" class="status" role="status" aria-live="polite"></p>
+    <section id="cropDialog" class="crop-dialog" hidden aria-modal="true" role="dialog" aria-labelledby="cropTitle">
+      <div class="crop-panel">
+        <div class="crop-heading"><div><h2 id="cropTitle">Belgeyi kırp ve düzelt</h2><p>Dört köşeyi belgenin kenarlarına sürükle.</p></div><button id="closeCropBtn" class="crop-close" type="button" aria-label="Kapat">✕</button></div>
+        <div class="crop-canvas-wrap"><canvas id="cropCanvas"></canvas></div>
+        <p id="cropHint" class="crop-hint">Köşe noktalarını belge sınırlarına yerleştir.</p>
+        <div class="crop-actions"><button id="cancelCropBtn" class="crop-secondary" type="button">Vazgeç</button><button id="applyCropBtn" class="crop-primary" type="button">Kırpmayı uygula</button></div>
+      </div>
+    </section>
     <p class="privacy-note">🔒 Fotoğrafların PDF oluşturulurken bu cihazda işlenir; uygulama bunları kendi sunucusuna yüklemez.</p>
   </main>
 
