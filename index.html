@@ -66,7 +66,7 @@
 
   <section id="imageEditDialog" class="crop-dialog" hidden aria-modal="true" role="dialog" aria-labelledby="imageEditTitle">
     <div class="crop-panel image-edit-panel">
-      <div class="crop-heading"><div><h2 id="imageEditTitle">Görüntüyü düzenle</h2><p>Orijinal fotoğraf korunur. Beğendiğin görünümü seçip uygula.</p></div><button id="closeImageEditBtn" class="crop-close" type="button" aria-label="Kapat">✕</button></div>
+      <div class="crop-heading"><div><h2 id="imageEditTitle">Görüntüyü düzenle</h2><p>Kırpılmış belgeyi incele. Beğendiğin görünümü seçip uygula.</p></div><button id="closeImageEditBtn" class="crop-close" type="button" aria-label="Kapat">✕</button></div>
       <div class="preview-label">ÖNİZLEME</div>
       <div class="crop-canvas-wrap image-preview-wrap"><canvas id="imagePreviewCanvas"></canvas></div>
       <div class="image-mode-grid">
@@ -76,14 +76,14 @@
         <button class="image-mode-option" data-mode="clear" type="button">Belge netleştir</button>
       </div>
       <label class="image-strength"><span>İyileştirme gücü <strong id="imageEditStrengthValue">55%</strong></span><input id="imageEditStrength" type="range" min="0" max="100" value="55"></label>
-      <p id="imageEditHint" class="crop-hint">Orijinal fotoğraf değiştirilmez. Seçtiğin görünüm PDF'ye uygulanır.</p>
+      <p id="imageEditHint" class="crop-hint">Orijinal fotoğraf korunur. Seçtiğin görünüm PDF'ye uygulanır.</p>
       <div class="crop-actions"><button id="cancelImageEditBtn" class="crop-secondary" type="button">Vazgeç</button><button id="applyImageEditBtn" class="crop-primary" type="button">Seçimi uygula</button></div>
     </div>
   </section>
 
   <section id="cropDialog" class="crop-dialog" hidden aria-modal="true" role="dialog" aria-labelledby="cropTitle">
     <div class="crop-panel">
-      <div class="crop-heading"><div><h2 id="cropTitle">Belgeyi düzelt</h2><p>Otomatik algılamayı kullanabilir veya köşeleri kendin ayarlayabilirsin.</p></div><button id="closeCropBtn" class="crop-close" type="button" aria-label="Kapat">✕</button></div>
+      <div class="crop-heading"><div><h2 id="cropTitle">Önce belgeyi kırp</h2><p>Otomatik algılamayı kullanabilir veya köşeleri kendin ayarlayabilirsin.</p></div><button id="closeCropBtn" class="crop-close" type="button" aria-label="Kapat">✕</button></div>
       <div class="crop-mode">
         <button id="autoCropBtn" class="mode-button active" type="button">✨ Otomatik düzelt</button>
         <button id="manualCropBtn" class="mode-button" type="button">✋ Elle düzelt</button>

@@ -14,13 +14,26 @@ const cropCanvas=document.querySelector("#cropCanvas");
 const cropCtx=cropCanvas.getContext("2d");
 const items=[];
 let nextId=1,cropItem=null,cropImage=null,cropPoints=[],dragPoint=-1,cropDisplayScale=1,imageEditItem=null,imageEditMode="original",imageEditStrength=55,imageEditSource=null;
+const workflowQueue=[];
+let workflowBusy=false;
 
 function addFiles(fileList){
   [...fileList].filter(f=>f.type.startsWith("image/")).forEach(file=>{
     const url=URL.createObjectURL(file),img=new Image();
-    img.onload=()=>{items.push({id:nextId++,file,url,rotation:0,processedData:null,imageMode:"original",imageStrength:55});render();};
-    img.onerror=()=>URL.revokeObjectURL(url);img.src=url;
+    img.onload=()=>{
+      workflowQueue.push({id:nextId++,file,url,rotation:0,processedData:null,cropped:false,imageMode:"original",imageStrength:55,imageApplied:false,isNewWorkflow:true});
+      startNextImageWorkflow();
+    };
+    img.onerror=()=>{URL.revokeObjectURL(url);statusEl.textContent="Bir fotoğraf açılamadı; başka bir görselle deneyin.";};img.src=url;
   });
+}
+
+function startNextImageWorkflow(){
+  if(workflowBusy||cropDialog.hidden===false||imageEditDialog?.hidden===false)return;
+  const next=workflowQueue.shift();
+  if(!next)return;
+  workflowBusy=true;
+  openCrop(next);
 }
 cameraInput.addEventListener("change",e=>{addFiles(e.target.files);e.target.value="";});
 galleryInput.addEventListener("change",e=>{addFiles(e.target.files);e.target.value="";});
@@ -104,12 +117,23 @@ async function openCrop(item){
     cropPoints=detectDocumentCorners(cropImage,cropCanvas.width,cropCanvas.height);
     setCropMode("auto");
     drawCropPreview();cropDialog.hidden=false;document.body.style.overflow="hidden";
-  }catch(err){console.error(err);statusEl.textContent="Fotoğraf kırpma ekranı açılamadı.";}
+  }catch(err){
+    console.error(err);statusEl.textContent="Fotoğraf kırpma ekranı açılamadı; bu fotoğraf atlandı.";
+    if(item.isNewWorkflow)URL.revokeObjectURL(item.url);
+    workflowBusy=false;startNextImageWorkflow();
+  }
 }
 function closeCrop(){cropDialog.hidden=true;document.body.style.overflow="";cropItem=null;cropImage=null;dragPoint=-1;}
-document.querySelector("#closeCropBtn").addEventListener("click",closeCrop);
-document.querySelector("#cancelCropBtn").addEventListener("click",closeCrop);
-cropDialog.addEventListener("click",e=>{if(e.target===cropDialog)closeCrop();});
+function cancelCurrentCrop(){
+  const cancelledItem=cropItem;
+  closeCrop();
+  if(cancelledItem?.isNewWorkflow){URL.revokeObjectURL(cancelledItem.url);statusEl.textContent="Bu fotoğraf atlandı.";}
+  workflowBusy=false;
+  startNextImageWorkflow();
+}
+document.querySelector("#closeCropBtn").addEventListener("click",cancelCurrentCrop);
+document.querySelector("#cancelCropBtn").addEventListener("click",cancelCurrentCrop);
+cropDialog.addEventListener("click",e=>{if(e.target===cropDialog)cancelCurrentCrop();});
 
 function drawCropPreview(){
   if(!cropImage)return;
@@ -148,9 +172,12 @@ function perspectiveCrop(){
 }
 document.querySelector("#applyCropBtn").addEventListener("click",()=>{
   if(!cropItem||!cropImage)return;const btn=document.querySelector("#applyCropBtn");btn.disabled=true;btn.textContent="Düzeltiliyor…";
-  setTimeout(()=>{try{const result=perspectiveCrop();cropItem.processedData=result.data;cropItem.rotation=0;closeCrop();render();statusEl.textContent="Belge düzeltildi. İstersen yeniden kırpabilirsin.";}
-    catch(err){console.error(err);document.querySelector("#cropHint").textContent=err.message||"Kırpma sırasında hata oluştu.";}
-    finally{btn.disabled=false;btn.textContent="Kırpmayı uygula";}},30);
+  setTimeout(async()=>{try{
+    const target=cropItem,result=perspectiveCrop();target.processedData=result.data;target.rotation=0;target.cropped=true;
+    closeCrop();statusEl.textContent="Kırpma tamamlandı. Şimdi görüntüyü düzenleyebilirsin.";
+    await openImageEdit(target);
+  }catch(err){console.error(err);document.querySelector("#cropHint").textContent=err.message||"Kırpma sırasında hata oluştu.";}
+  finally{btn.disabled=false;btn.textContent="Kırpmayı uygula";}},30);
 });
 
 async function imageData(item){
@@ -161,13 +188,29 @@ async function imageData(item){
 const imageEditDialog=document.querySelector("#imageEditDialog"),imagePreviewCanvas=document.querySelector("#imagePreviewCanvas"),imagePreviewCtx=imagePreviewCanvas.getContext("2d",{willReadFrequently:true});
 const imageEditStrengthInput=document.querySelector("#imageEditStrength");
 async function openImageEdit(item){
+  if(!item.cropped||!item.processedData){statusEl.textContent="Önce belgeyi kırpıp düzeltmelisin.";return;}
   try{imageEditItem=item;imageEditSource=await imageData(item);imageEditMode=item.imageMode||"original";imageEditStrength=item.imageStrength??55;imageEditStrengthInput.value=imageEditStrength;document.querySelector("#imageEditStrengthValue").textContent=`${imageEditStrength}%`;
     const img=await loadImage(imageEditSource.data),scale=Math.min(1,1100/Math.max(img.width,img.height));imagePreviewCanvas.width=Math.max(1,Math.round(img.width*scale));imagePreviewCanvas.height=Math.max(1,Math.round(img.height*scale));
     document.querySelectorAll(".image-mode-option").forEach(b=>b.classList.toggle("active",b.dataset.mode===imageEditMode));await drawImageEditPreview();imageEditDialog.hidden=false;document.body.style.overflow="hidden";
-  }catch(err){console.error(err);statusEl.textContent="Görüntü düzenleme ekranı açılamadı.";}
+  }catch(err){
+    console.error(err);statusEl.textContent="Görüntü düzenleme ekranı açılamadı; kırpılmış orijinal kullanılacak.";
+    imageEditItem=item;finishImageEdit(false);
+  }
 }
-function closeImageEdit(){imageEditDialog.hidden=true;document.body.style.overflow="";imageEditItem=null;imageEditSource=null;}
-document.querySelector("#closeImageEditBtn").addEventListener("click",closeImageEdit);document.querySelector("#cancelImageEditBtn").addEventListener("click",closeImageEdit);imageEditDialog.addEventListener("click",e=>{if(e.target===imageEditDialog)closeImageEdit();});
+function finishImageEdit(applySelection){
+  const target=imageEditItem;
+  if(!target)return;
+  if(applySelection){target.imageMode=imageEditMode;target.imageStrength=imageEditStrength;target.imageApplied=true;}
+  target.isNewWorkflow=false;
+  imageEditDialog.hidden=true;document.body.style.overflow="";imageEditItem=null;imageEditSource=null;
+  if(!items.some(x=>x.id===target.id))items.push(target);
+  render();workflowBusy=false;
+  statusEl.textContent=applySelection?"Görüntü düzenlendi ve sayfalara eklendi.":"Kırpılmış orijinal görüntü sayfalara eklendi.";
+  startNextImageWorkflow();
+}
+document.querySelector("#closeImageEditBtn").addEventListener("click",()=>finishImageEdit(false));
+document.querySelector("#cancelImageEditBtn").addEventListener("click",()=>finishImageEdit(false));
+imageEditDialog.addEventListener("click",e=>{if(e.target===imageEditDialog)finishImageEdit(false);});
 document.querySelectorAll(".image-mode-option").forEach(btn=>btn.addEventListener("click",async()=>{imageEditMode=btn.dataset.mode;document.querySelectorAll(".image-mode-option").forEach(b=>b.classList.toggle("active",b===btn));await drawImageEditPreview();}));
 imageEditStrengthInput.addEventListener("input",async()=>{imageEditStrength=Number(imageEditStrengthInput.value);document.querySelector("#imageEditStrengthValue").textContent=`${imageEditStrength}%`;await drawImageEditPreview();});
 async function drawImageEditPreview(){if(!imageEditSource)return;const img=await loadImage(imageEditSource.data);imagePreviewCtx.clearRect(0,0,imagePreviewCanvas.width,imagePreviewCanvas.height);imagePreviewCtx.drawImage(img,0,0,imagePreviewCanvas.width,imagePreviewCanvas.height);if(imageEditMode==="original")return;
@@ -175,7 +218,7 @@ async function drawImageEditPreview(){if(!imageEditSource)return;const img=await
   if(imageEditMode==="bw"){const gray=new Uint8Array(w*h);for(let i=0,p=0;i<d.length;i+=4,p++)gray[p]=.299*d[i]+.587*d[i+1]+.114*d[i+2];const integral=new Float64Array((w+1)*(h+1));for(let y=1;y<=h;y++){let row=0;for(let x=1;x<=w;x++){row+=gray[(y-1)*w+x-1];integral[y*(w+1)+x]=integral[(y-1)*(w+1)+x]+row;}}const radius=Math.max(8,Math.round(Math.min(w,h)*.025)),bias=5+Math.round(str*13);for(let y=0;y<h;y++)for(let x=0;x<w;x++){const x1=Math.max(0,x-radius),x2=Math.min(w-1,x+radius),y1=Math.max(0,y-radius),y2=Math.min(h-1,y+radius),a=integral[y1*(w+1)+x1],b=integral[y1*(w+1)+x2+1],c=integral[(y2+1)*(w+1)+x1],e=integral[(y2+1)*(w+1)+x2+1],mean=(e-b-c+a)/((x2-x1+1)*(y2-y1+1)),v=gray[y*w+x]>mean-bias?255:0,i=(y*w+x)*4;d[i]=d[i+1]=d[i+2]=v;}}
   else{const contrast=1+(imageEditMode==="clear"?.28:.05)*str,brightness=imageEditMode==="clear"?5*str:0;for(let i=0;i<d.length;i+=4){let r=d[i],g=d[i+1],b=d[i+2];if(imageEditMode==="gray"){const y=.299*r+.587*g+.114*b;r=g=b=y;}r=(r-128)*contrast+128+brightness;g=(g-128)*contrast+128+brightness;b=(b-128)*contrast+128+brightness;d[i]=clampByte(r);d[i+1]=clampByte(g);d[i+2]=clampByte(b);}}
   imagePreviewCtx.putImageData(frame,0,0);}
-document.querySelector("#applyImageEditBtn").addEventListener("click",()=>{if(!imageEditItem)return;imageEditItem.imageMode=imageEditMode;imageEditItem.imageStrength=imageEditStrength;imageEditItem.imageApplied=true;closeImageEdit();render();statusEl.textContent="Görüntü tercihi bu sayfaya uygulandı.";});
+document.querySelector("#applyImageEditBtn").addEventListener("click",()=>finishImageEdit(true));
 
 function clampByte(v){return Math.max(0,Math.min(255,Math.round(v)));}
 async function prepareImageForPdf(item){
